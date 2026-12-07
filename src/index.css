@@ -1,0 +1,464 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Heading Now 76';
+  src: url('/font/HeadingNow-76BoldItalic.otf') format('opentype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: 'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: #FFFFFF;
+    color: #17202D;
+    overflow-x: clip;
+    margin: 0;
+    padding: 0;
+    font-family: 'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.01em;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Be Vietnam Pro', 'Montserrat', Inter, sans-serif;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+
+  ::selection {
+    background-color: #C91F2C;
+    color: #FFFFFF;
+  }
+}
+
+@layer utilities {
+  .font-heading {
+    font-family: 'Be Vietnam Pro', 'Montserrat', Inter, sans-serif;
+  }
+
+  .font-display {
+    font-family: 'Be Vietnam Pro', 'Montserrat', sans-serif;
+  }
+
+  .font-heading-now {
+    font-family: 'Heading Now 76', 'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif;
+    font-style: italic;
+    letter-spacing: -0.025em;
+  }
+  /* Tech automotive background grids & lines */
+  .bg-tech-grid {
+    background-size: 32px 32px;
+    background-image: 
+      linear-gradient(to right, rgba(23, 32, 45, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(23, 32, 45, 0.04) 1px, transparent 1px);
+  }
+
+  .bg-tech-grid-dark {
+    background-size: 36px 36px;
+    background-image: 
+      linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  }
+
+  /* Glass pill navbar */
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(228, 231, 235, 0.85);
+  }
+
+  .glass-card-dark {
+    background: rgba(23, 32, 45, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* VisionOS Signature Glass Material for Studio */
+  .glass {
+    background:
+      linear-gradient(
+        145deg,
+        rgba(255,255,255,.13),
+        rgba(255,255,255,.035) 50%,
+        rgba(255,255,255,.07)
+      );
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(255,255,255,.14);
+  }
+
+  .glass-subtle {
+    background: rgba(25, 25, 28, 0.65);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  .glass-gold {
+    background: linear-gradient(135deg, rgba(198, 165, 116, 0.25), rgba(198, 165, 116, 0.08));
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(198, 165, 116, 0.45);
+  }
+
+  /* Hide scrollbar for category tabs */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4F5F7;
+}
+::-webkit-scrollbar-thumb {
+  background: #A5AAB2;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C91F2C;
+}
+
+/* Hero Carousel 5s Progress Bar */
+@keyframes heroProgressBar {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+.animate-hero-progress {
+  animation: heroProgressBar 5s linear forwards;
+  transform-origin: left;
+}
+
+/* Seamless Infinite Horizontal Product Marquee */
+@keyframes revoxProductMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.revox-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: revoxProductMarquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.revox-marquee-viewport:hover .revox-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes revoxMarqueeLeftToRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.revox-marquee-track-ltr {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: revoxMarqueeLeftToRight var(--marquee-duration, 22s) linear infinite;
+}
+
+.revox-marquee-viewport:hover .revox-marquee-track-ltr {
+  animation-play-state: paused;
+}
+
+/* Smooth Directional Page Slide Transitions (releases transform on end so sticky works) */
+@keyframes revoxPageSlideFromRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(72px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes revoxPageSlideFromLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-72px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.revox-page-enter-right {
+  animation: revoxPageSlideFromRight 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.revox-page-enter-left {
+  animation: revoxPageSlideFromLeft 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Knowledge Article Body — comfortable long-form reading typography */
+.revox-article {
+  color: #2A3342;
+  font-family: 'Be Vietnam Pro', Inter, system-ui, sans-serif;
+}
+
+.revox-article strong,
+.revox-article b {
+  color: #17202D;
+  font-weight: 700;
+}
+
+.revox-article em,
+.revox-article i {
+  font-style: italic;
+}
+
+.revox-article u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.revox-article a {
+  color: #C91F2C;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.revox-article a:hover {
+  color: #AB1924;
+}
+
+.revox-article ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.revox-article ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.revox-article ul li::marker,
+.revox-article ol li::marker {
+  color: #C91F2C;
+  font-weight: 700;
+}
+
+.revox-article blockquote {
+  border-left: 4px solid #C91F2C;
+  background-color: #F8FAFC;
+  padding: 0.9rem 1.25rem;
+  margin: 1.5rem 0;
+  border-radius: 0 0.85rem 0.85rem 0;
+  font-style: italic;
+  color: #334155;
+}
+
+.revox-article figure,
+.revox-article .revox-article-figure {
+  margin: 1.5rem 0;
+}
+
+.revox-article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  display: block;
+  margin: 0.75rem auto;
+  border: 1px solid #E4E7EB;
+  box-shadow: 0 6px 24px -6px rgba(23, 32, 45, 0.12);
+}
+
+.revox-article figcaption {
+  text-align: center;
+  font-size: 13px;
+  color: #646D7D;
+  margin-top: 0.5rem;
+  font-style: italic;
+}
+
+.revox-article h2 {
+  font-size: 22px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: #17202D;
+  margin-top: 2rem;
+  margin-bottom: 0.85rem;
+  scroll-margin-top: 110px;
+}
+
+.revox-article h3 {
+  font-size: 19px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #17202D;
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+  scroll-margin-top: 110px;
+}
+
+.revox-editor-surface:empty::before {
+  content: attr(data-placeholder);
+  color: #94A3B8;
+  pointer-events: none;
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .revox-article {
+    font-size: 17px;
+    line-height: 1.8;
+    letter-spacing: -0.003em;
+  }
+
+  .revox-article p {
+    font-size: 17px;
+    line-height: 1.8;
+    color: #2A3342;
+    margin-bottom: 1.25rem;
+  }
+
+  .revox-article p.lead {
+    font-size: 19px;
+    line-height: 1.7;
+    font-weight: 500;
+    color: #17202D;
+    margin-bottom: 1.75rem;
+  }
+
+  .revox-article h2 {
+    font-size: 26px;
+    line-height: 1.35;
+    font-weight: 800;
+    letter-spacing: -0.018em;
+    color: #17202D;
+    margin-top: 2.75rem;
+    margin-bottom: 1rem;
+    scroll-margin-top: 110px;
+  }
+
+  .revox-article h3 {
+    font-size: 23px;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #17202D;
+    margin-top: 2.5rem;
+    margin-bottom: 0.9rem;
+    scroll-margin-top: 110px;
+  }
+
+  .revox-article ul,
+  .revox-article ol {
+    padding-left: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .revox-article li {
+    font-size: 17px;
+    line-height: 1.75;
+    color: #2A3342;
+    padding-left: 0.25rem;
+  }
+
+  .revox-article li + li {
+    margin-top: 0.6rem;
+  }
+}
+
+/* Mobile-Only Typography Readability (< 640px) — Desktop (>= 640px) stays 100% unchanged */
+@media (max-width: 639px) {
+  main p.text-xs,
+  main li.text-xs,
+  main td.text-xs,
+  footer p.text-xs,
+  footer li.text-xs,
+  footer ul.text-xs {
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+
+  main p.text-\[11px\],
+  main li.text-\[11px\],
+  footer p.text-\[11px\] {
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  main table.text-xs {
+    font-size: 0.8125rem;
+  }
+
+  main h1,
+  main h2 {
+    text-wrap: balance;
+  }
+
+  main input[type="text"],
+  main input[type="email"],
+  main input[type="tel"],
+  main input[type="password"],
+  main select,
+  main textarea {
+    font-size: 14px;
+  }
+}
+
+/* QuickContactWidget luxury animations */
+@keyframes revox-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  35%, 100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@keyframes revox-ping-slow {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  75%, 100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+.animate-revox-shimmer {
+  animation: revox-shimmer 4.2s ease-in-out infinite;
+}
+
+.animate-revox-ping-slow {
+  animation: revox-ping-slow 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
