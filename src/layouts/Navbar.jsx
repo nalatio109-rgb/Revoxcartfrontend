@@ -4,8 +4,18 @@ import { PhoneCall, Menu, User, ShoppingCart, ShieldCheck, LogOut, ChevronDown, 
 import { RevoxLogo } from '../components/common/RevoxLogo';
 import { AuthModal } from '../components/auth/AuthModal';
 import { apiService, PRODUCT_CATEGORY_OPTIONS } from '../services/apiService';
+import { useCart } from '../context/CartContext';
 
 export const Navbar = ({ onOpenConsultation, onOpenMobileMenu }) => {
+  const { totalItems, cartIconRef, cartBumpKey } = useCart();
+  const [isCartBumping, setIsCartBumping] = useState(false);
+
+  useEffect(() => {
+    if (cartBumpKey === 0) return undefined;
+    setIsCartBumping(true);
+    const timer = setTimeout(() => setIsCartBumping(false), 420);
+    return () => clearTimeout(timer);
+  }, [cartBumpKey]);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -302,23 +312,39 @@ export const Navbar = ({ onOpenConsultation, onOpenMobileMenu }) => {
               )}
             </div>
 
-            {/* Shopping Cart Icon with Red '0' Badge (Exact match to reference) */}
-            <button
-              type="button"
-              onClick={() => onOpenConsultation?.('Giỏ hàng / Báo giá')}
-              className={`relative p-2 rounded-full transition-colors cursor-pointer ${
+            {/* Shopping Cart Link with Live Badge Count & Landing Bounce */}
+            <Link
+              ref={cartIconRef}
+              to="/gio-hang"
+              className={`relative p-2 rounded-full transition-all duration-300 cursor-pointer ${
+                isCartBumping ? 'scale-125 bg-[#E51D24]/15' : 'scale-100'
+              } ${
                 isDarkNav
                   ? 'text-white/80 hover:text-white hover:bg-white/10'
                   : 'text-revox-dark hover:text-revox-red hover:bg-revox-light'
               }`}
-              title="Giỏ hàng"
-              aria-label="Giỏ hàng sản phẩm"
+              title={`Giỏ hàng (${totalItems})`}
+              aria-label={`Đi tới trang giỏ hàng (${totalItems} sản phẩm)`}
             >
-              <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E51D24] text-[10px] font-black text-white flex items-center justify-center shadow-[0_0_8px_rgba(229,29,36,0.9)]">
-                0
+              {isCartBumping && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#E51D24] animate-ping opacity-75"
+                />
+              )}
+              <ShoppingCart
+                className={`w-4 h-4 sm:w-4.5 sm:h-4.5 transition-transform duration-300 ${
+                  isCartBumping ? '-rotate-12 text-[#E51D24]' : ''
+                }`}
+              />
+              <span
+                className={`absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E51D24] text-[10px] font-black text-white flex items-center justify-center shadow-[0_0_8px_rgba(229,29,36,0.9)] transition-transform duration-300 ${
+                  isCartBumping ? 'scale-125' : 'scale-100'
+                }`}
+              >
+                {totalItems > 99 ? '99+' : totalItems}
               </span>
-            </button>
+            </Link>
 
             {/* Main Consultation CTA Button */}
             <button

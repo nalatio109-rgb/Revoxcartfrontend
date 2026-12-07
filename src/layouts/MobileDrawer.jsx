@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { X, ChevronRight, ChevronDown, LogOut } from 'lucide-react';
+import { X, ChevronRight, ChevronDown, LogOut, ShoppingCart } from 'lucide-react';
 import { RevoxLogo } from '../components/common/RevoxLogo';
 import { apiService, PRODUCT_CATEGORY_OPTIONS } from '../services/apiService';
+import { useCart } from '../context/CartContext';
 
 export const MobileDrawer = ({ isOpen, onClose }) => {
+  const { totalItems } = useCart();
   const location = useLocation();
   const activeCat = new URLSearchParams(location.search).get('cat');
   const [currentUser, setCurrentUser] = useState(() => apiService.getCurrentUser());
@@ -184,6 +186,22 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
             );
           })}
 
+          {/* Shopping Cart Quick Link */}
+          <div className="pt-3 mt-3 border-t border-revox-neutral-border/70">
+            <Link
+              to="/gio-hang"
+              onClick={onClose}
+              className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold text-revox-dark bg-revox-light hover:bg-revox-red-light hover:text-revox-red transition-colors"
+            >
+              <span className="flex items-center gap-2.5">
+                <ShoppingCart className="w-4 h-4 text-revox-red" />
+                <span>Giỏ hàng của bạn</span>
+              </span>
+              <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full bg-revox-red text-white text-[11px] font-black">
+                {totalItems > 99 ? '99+' : totalItems}
+              </span>
+            </Link>
+          </div>
         </div>
 
         {/* Bottom Corner Logout Button (only when signed in) */}

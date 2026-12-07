@@ -5,6 +5,8 @@ import { Footer } from './Footer';
 import { MobileDrawer } from './MobileDrawer';
 import { QuickContactWidget } from './QuickContactWidget';
 import { ConsultationModal } from './ConsultationModal';
+import { CartToast } from '../components/cart/CartToast';
+import { CartFlyLayer } from '../components/cart/CartFlyLayer';
 
 const getRouteOrder = (pathname) => {
   if (pathname === '/') return 0;
@@ -91,6 +93,10 @@ export const RootLayout = () => {
         onClose={handleCloseConsultation}
         defaultProduct={selectedProductForModal}
       />
+
+      {/* Global Shopping Cart Fly Animation & Toast */}
+      <CartFlyLayer />
+      <CartToast />
     </div>
   );
 };

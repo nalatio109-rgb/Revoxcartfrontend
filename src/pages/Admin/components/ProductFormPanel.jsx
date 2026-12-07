@@ -24,11 +24,15 @@ const extractProductImages = (product) => {
   return single ? [single] : [];
 };
 
+const formatVnd = (amount) =>
+  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+
 const buildInitialForm = (product) => {
   if (!product) {
     return {
       code: '',
       name: '',
+      price: '',
       category: 'leather',
       surfaceType: '',
       images: [],
@@ -46,6 +50,7 @@ const buildInitialForm = (product) => {
   return {
     code: product.code || '',
     name: product.name || '',
+    price: Number(product.price) > 0 ? String(Math.round(Number(product.price))) : '',
     category: product.category || 'leather',
     surfaceType: product.surfaceType || '',
     images: extractProductImages(product),
@@ -241,10 +246,13 @@ export const ProductFormPanel = ({ initialProduct, onSave, onCancelEdit, onClose
         .filter(Boolean);
 
       const fullDescription = form.description.trim();
+      const parsedPrice = Number(String(form.price || '').replace(/[^\d]/g, ''));
+      const price = Number.isFinite(parsedPrice) && parsedPrice > 0 ? Math.round(parsedPrice) : 0;
 
       const payload = {
         code: form.code.trim(),
         name: form.name.trim(),
+        price,
         category: form.category,
         surfaceType: form.surfaceType.trim() || 'Nội thất ô tô',
         images: finalImages,
@@ -489,6 +497,20 @@ export const ProductFormPanel = ({ initialProduct, onSave, onCancelEdit, onClose
           {/* Basic fields */}
           <div className="lg:col-span-8 space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Tên sản phẩm <span className="text-revox-red">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => handleChange('name', e.target.value)}
+                  placeholder="VD: Sơn phục hồi da nội thất REVOX DL-1"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-revox-red focus:outline-none"
+                  required
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Mã sản phẩm <span className="text-revox-red">*</span>
@@ -502,10 +524,12 @@ export const ProductFormPanel = ({ initialProduct, onSave, onCancelEdit, onClose
                   required
                 />
               </div>
+            </div>
 
-              <div className="sm:col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Danh mục <span className="text-revox-red">*</span>
+                  Danh mục sản phẩm <span className="text-revox-red">*</span>
                 </label>
                 <select
                   value={form.category}
@@ -519,20 +543,23 @@ export const ProductFormPanel = ({ initialProduct, onSave, onCancelEdit, onClose
                   ))}
                 </select>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Tên sản phẩm <span className="text-revox-red">*</span>
+                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between gap-1">
+                  <span>Giá bán (VNĐ)</span>
+                  {Number(String(form.price || '').replace(/[^\d]/g, '')) > 0 && (
+                    <span className="text-[10.5px] font-mono font-extrabold text-revox-red">
+                      {formatVnd(Number(String(form.price || '').replace(/[^\d]/g, '')))}
+                    </span>
+                  )}
                 </label>
                 <input
                   type="text"
-                  value={form.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="VD: Sơn phục hồi da nội thất REVOX DL-1"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-revox-red focus:outline-none"
-                  required
+                  inputMode="numeric"
+                  value={form.price}
+                  onChange={(e) => handleChange('price', e.target.value.replace(/[^\d]/g, ''))}
+                  placeholder="VD: 350000 (bỏ trống = Liên hệ)"
+                  className="w-full px-3.5 py-2.5 text-xs font-mono font-bold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-revox-red focus:outline-none"
                 />
               </div>
 

@@ -13,15 +13,24 @@ import {
   PhoneCall, 
   CheckCircle2,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  ShoppingCart,
+  Plus,
+  Minus,
+  Check
 } from 'lucide-react';
 import { companyInfo } from '../../data/companyInfo';
+import { useCart } from '../../context/CartContext';
+
+const formatVnd = (amount) =>
+  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 
 export const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { onOpenConsultation } = useOutletContext();
   const { products } = useProducts();
+  const { addItem } = useCart();
 
   const product = products.find((p) => p.id === id) || products[0];
   const fallbackImage = '/images/products/home/revox-vpl-4kg-800.webp';
@@ -35,10 +44,21 @@ export const ProductDetailPage = () => {
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(null);
+  const [quantity, setQuantity] = useState(1);
+  const [justAdded, setJustAdded] = useState(false);
 
   useEffect(() => {
     setSelectedImageIdx(0);
+    setQuantity(1);
+    setJustAdded(false);
   }, [id, product?.id]);
+
+  const handleAddToCart = (e) => {
+    if (!product) return;
+    addItem(product, { quantity, selectedColor, sourceEl: e?.currentTarget });
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1400);
+  };
 
   const safeImageIdx = selectedImageIdx < galleryImages.length ? selectedImageIdx : 0;
   const selectedImage = galleryImages[safeImageIdx] || fallbackImage;
@@ -131,6 +151,12 @@ export const ProductDetailPage = () => {
                 {product.code && (
                   <p className="text-[12.5px] sm:text-sm font-mono font-bold text-revox-red mt-1">
                     Mã sản phẩm: {product.code}
+                  </p>
+                )}
+
+                {Number(product.price) > 0 && (
+                  <p className="text-[19px] sm:text-2xl font-mono font-black text-revox-red mt-2">
+                    {formatVnd(Number(product.price))}
                   </p>
                 )}
 
@@ -250,6 +276,12 @@ export const ProductDetailPage = () => {
                       Mã sản phẩm: {product.code}
                     </p>
                   )}
+
+                  {Number(product.price) > 0 && (
+                    <p className="text-2xl sm:text-3xl font-mono font-black text-revox-red mt-3">
+                      {formatVnd(Number(product.price))}
+                    </p>
+                  )}
                 </Reveal>
 
                 <Reveal variant="fade-left" delay={200}>
@@ -280,23 +312,73 @@ export const ProductDetailPage = () => {
 
               {/* Action Buttons */}
               <Reveal variant="fade-up" delay={350}>
-                <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onOpenConsultation(product)}
-                    className="w-full sm:flex-1 py-3 sm:py-3.5 px-5 sm:px-6 rounded-full font-bold text-[13px] sm:text-sm text-white bg-revox-red hover:bg-revox-red-hover transition-all duration-300 shadow-red-glow flex items-center justify-center gap-2 hover:-translate-y-0.5"
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span>Yêu cầu báo giá chi tiết</span>
-                  </button>
+                <div className="pt-2 sm:pt-4 space-y-2.5 sm:space-y-3">
+                  {/* Row 1: Quantity Stepper + Add to Cart Primary CTA */}
+                  <div className="flex items-stretch gap-2.5 sm:gap-3">
+                    <div className="inline-flex items-center rounded-full border border-revox-neutral-border bg-revox-light/70 px-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        aria-label="Giảm số lượng"
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-revox-dark hover:bg-white hover:text-revox-red transition-colors cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="min-w-[34px] text-center text-sm font-bold text-revox-dark font-mono">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(999, q + 1))}
+                        aria-label="Tăng số lượng"
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-revox-dark hover:bg-white hover:text-revox-red transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
 
-                  <a
-                    href={`tel:${companyInfo.hotlineTel}`}
-                    className="w-full sm:w-auto py-3 sm:py-3.5 px-5 sm:px-6 rounded-full font-bold text-[13px] sm:text-sm text-revox-dark bg-revox-light hover:bg-revox-neutral-border/60 transition-all duration-300 border border-revox-neutral-border flex items-center justify-center gap-2 hover:-translate-y-0.5 font-mono"
-                  >
-                    <PhoneCall className="w-4 h-4 text-revox-red" />
-                    <span>{companyInfo.hotline}</span>
-                  </a>
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      className={`flex-1 py-3 sm:py-3.5 px-5 sm:px-6 rounded-full font-bold text-[13px] sm:text-sm text-white transition-all duration-300 flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer ${
+                        justAdded
+                          ? 'bg-green-600 shadow-md'
+                          : 'bg-revox-red hover:bg-revox-red-hover shadow-red-glow'
+                      }`}
+                    >
+                      {justAdded ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Đã thêm vào giỏ hàng</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingCart className="w-4 h-4" />
+                          <span>Thêm vào giỏ hàng</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Row 2: Detailed Quote & Hotline */}
+                  <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onOpenConsultation(product)}
+                      className="w-full sm:flex-1 py-2.5 sm:py-3 px-5 rounded-full font-bold text-[12.5px] sm:text-sm text-revox-dark bg-white hover:bg-revox-light transition-all duration-200 border border-revox-neutral-border flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <FileText className="w-4 h-4 text-revox-red" />
+                      <span>Yêu cầu báo giá chi tiết</span>
+                    </button>
+
+                    <a
+                      href={`tel:${companyInfo.hotlineTel}`}
+                      className="w-full sm:w-auto py-2.5 sm:py-3 px-5 rounded-full font-bold text-[12.5px] sm:text-sm text-revox-dark bg-revox-light hover:bg-revox-neutral-border/60 transition-all duration-200 border border-revox-neutral-border flex items-center justify-center gap-2 font-mono"
+                    >
+                      <PhoneCall className="w-4 h-4 text-revox-red" />
+                      <span>{companyInfo.hotline}</span>
+                    </a>
+                  </div>
                 </div>
               </Reveal>
 

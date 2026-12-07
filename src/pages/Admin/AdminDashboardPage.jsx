@@ -20,7 +20,8 @@ import {
   Play,
   X,
   BookOpen,
-  Menu
+  Menu,
+  ShoppingCart
 } from 'lucide-react';
 import { apiService, ARTICLE_CATEGORY_OPTIONS } from '../../services/apiService';
 import { useProducts } from '../../hooks/useProducts';
@@ -32,7 +33,52 @@ import { ArticleFormPanel } from './components/ArticleFormPanel';
 
 const DEFAULT_PRODUCT_IMAGE = '/images/products/home/revox-vpl-4kg-800.webp';
 
-const ALLOWED_TABS = ['products', 'articles', 'consultations'];
+const parseOrderSummary = (quote) => {
+  const rawNotes = String(quote?.notes || '').trim();
+  const lines = rawNotes
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const items = [];
+  let priceText = '';
+
+  for (const line of lines) {
+    if (line.startsWith('===') || line.startsWith('Tổng số lượng:')) continue;
+    if (line.startsWith('Tạm tính:')) {
+      priceText = line.replace(/^Tạm tính:\s*/i, '').trim();
+      continue;
+    }
+    if (line.startsWith('Hình thức:')) {
+      if (!priceText) priceText = 'Liên hệ báo giá';
+      continue;
+    }
+    if (line.startsWith('Ghi chú khách hàng:')) continue;
+
+    // Parse product line e.g. "1. [CODE] Tên sản phẩm (Quy cách) × 2"
+    if (/^\d+\.\s*/.test(line)) {
+      let cleaned = line.replace(/^\d+\.\s*/, '');
+      cleaned = cleaned.replace(/^\[[^\]]*\]\s*/, '');
+      const qtyMatch = cleaned.match(/[×x]\s*(\d+)\s*$/i);
+      const qty = qtyMatch ? Number(qtyMatch[1]) : 1;
+      if (qtyMatch) {
+        cleaned = cleaned.slice(0, qtyMatch.index).trim();
+      }
+      // Strip trailing capacity/color parentheses except keep clean product name
+      cleaned = cleaned.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+      if (cleaned) {
+        items.push({ name: cleaned, qty });
+      }
+    }
+  }
+
+  return {
+    items,
+    priceText: priceText || (quote?.quotedAmount ? String(quote.quotedAmount) : 'Liên hệ báo giá')
+  };
+};
+
+const ALLOWED_TABS = ['products', 'articles', 'consultations', 'quotes'];
 
 export const AdminDashboardPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -141,6 +187,23 @@ export const AdminDashboardPage = () => {
     if (!window.confirm(`Xóa yêu cầu tư vấn của "${label}"?`)) return;
     await apiService.deleteConsultation(itemId);
     setConsultations((prev) => prev.filter((c) => (c._id || c.id) !== itemId));
+  };
+
+  const handleUpdateQuoteStatus = async (id, newStatus) => {
+    await apiService.updateQuoteStatus(id, newStatus);
+    setQuotes((prev) =>
+      prev.map((item) => (item._id === id || item.id === id ? { ...item, status: newStatus } : item))
+    );
+    showToast('Đã cập nhật trạng thái đơn hàng.');
+  };
+
+  const handleDeleteQuote = async (item) => {
+    const itemId = item._id || item.id;
+    const label = item.fullName || item.phone || 'đơn hàng này';
+    if (!window.confirm(`Xóa đơn hàng của "${label}"?`)) return;
+    await apiService.deleteQuote(itemId);
+    setQuotes((prev) => prev.filter((q) => (q._id || q.id) !== itemId));
+    showToast(`Đã xóa đơn hàng của "${label}".`);
   };
 
   const scrollToProductForm = () => {
@@ -299,6 +362,9 @@ export const AdminDashboardPage = () => {
       return (
         (item.fullName || '').toLowerCase().includes(q) ||
         (item.workshopName || '').toLowerCase().includes(q) ||
+        (item.city || '').toLowerCase().includes(q) ||
+        (item.productCategory || '').toLowerCase().includes(q) ||
+        (item.notes || '').toLowerCase().includes(q) ||
         (item.phone || '').includes(q)
       );
     });
@@ -351,6 +417,7 @@ export const AdminDashboardPage = () => {
   }, [articles, searchQuery, articleCategoryFilter]);
 
   const pendingConsultationsCount = consultations.filter((c) => c.status === 'pending').length;
+  const pendingQuotesCount = quotes.filter((q) => !q.status || q.status === 'pending').length;
   const featuredProductsCount = products.filter((p) => p.isFeatured).length;
   const featuredArticlesCount = articles.filter((a) => a.isFeatured).length;
   const averageReviewRating = reviews.length
@@ -379,7 +446,7 @@ export const AdminDashboardPage = () => {
     products: { label: 'Danh mục sản phẩm', count: products.length },
     articles: { label: 'Quản lý Blog', count: articles.length },
     consultations: { label: 'Yêu cầu tư vấn', count: consultations.length },
-    quotes: { label: 'Yêu cầu báo giá', count: quotes.length },
+    quotes: { label: 'Đơn hàng giỏ hàng', count: quotes.length },
     reviews: { label: 'Đánh giá khách hàng', count: reviews.length }
   }[activeTab] || { label: 'Quản trị REVOX', count: 0 };
 
@@ -462,6 +529,34 @@ export const AdminDashboardPage = () => {
           </div>
           <div className={`${iconBoxCls} bg-red-50 text-revox-red`}>
             <PhoneCall className={iconCls} />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleSelectTab('quotes')}
+          className={`w-full text-left bg-white ${cardPad} border shadow-sm flex items-center justify-between relative overflow-hidden transition cursor-pointer ${
+            activeTab === 'quotes'
+              ? 'border-revox-red ring-2 ring-red-100'
+              : 'border-emerald-100 hover:border-emerald-200'
+          }`}
+        >
+          <div className="absolute top-0 right-0 w-1.5 sm:w-2 h-full bg-emerald-500" />
+          <div>
+            <p className={`${isCompact ? 'text-[11px] font-bold' : 'text-xs font-semibold'} text-emerald-700 uppercase tracking-wider flex items-center gap-1.5 leading-tight`}>
+              {pendingQuotesCount > 0 && (
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+              )}
+              Đơn hàng giỏ hàng
+            </p>
+            <p className={`${isCompact ? 'text-[20px] leading-tight mt-0.5' : 'text-2xl mt-1'} font-black text-slate-900`}>
+              {pendingQuotesCount}
+              <span className="text-[11.5px] sm:text-xs font-bold text-slate-400 ml-1.5">/ {quotes.length} tổng</span>
+            </p>
+            <p className={subCls}>Đơn chờ xác nhận & báo giá</p>
+          </div>
+          <div className={`${iconBoxCls} bg-emerald-50 text-emerald-600`}>
+            <ShoppingCart className={iconCls} />
           </div>
         </button>
       </div>
@@ -675,8 +770,13 @@ export const AdminDashboardPage = () => {
                 </div>
               ) : activeTab === 'quotes' ? (
                 <div className="px-4 py-2 rounded-xl text-xs font-bold bg-revox-red text-white shadow-sm inline-flex items-center gap-2">
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Báo giá đối tác ({quotes.length})</span>
+                  <ShoppingCart className="w-3.5 h-3.5" />
+                  <span>Đơn hàng giỏ hàng ({quotes.length})</span>
+                  {pendingQuotesCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-revox-red font-black">
+                      {pendingQuotesCount}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div className="px-4 py-2 rounded-xl text-xs font-bold bg-revox-red text-white shadow-sm inline-flex items-center gap-2">
@@ -898,6 +998,7 @@ export const AdminDashboardPage = () => {
                         <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-100">
                           <th className="py-3 px-4">Sản phẩm</th>
                         <th className="py-3 px-4">Danh mục & Bề mặt</th>
+                        <th className="py-3 px-4">Giá bán</th>
                         <th className="py-3 px-4">Quy cách</th>
                         <th className="py-3 px-4 text-center">Nổi bật</th>
                         <th className="py-3 px-4 text-right">Thao tác</th>
@@ -952,6 +1053,18 @@ export const AdminDashboardPage = () => {
                               <p className="text-[11px] text-slate-500 mt-1 line-clamp-1 max-w-[210px]" title={product.surfaceType}>
                                 {product.surfaceType || 'Nội thất ô tô'}
                               </p>
+                            </td>
+
+                            <td className="py-3.5 px-4 min-w-[125px] whitespace-nowrap">
+                              {Number(product.price) > 0 ? (
+                                <span className="font-mono font-extrabold text-xs text-revox-red">
+                                  {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(product.price))}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-semibold text-slate-400">
+                                  Liên hệ
+                                </span>
+                              )}
                             </td>
 
                             <td className="py-3.5 px-4 min-w-[150px]">
@@ -1452,49 +1565,209 @@ export const AdminDashboardPage = () => {
             <div className="overflow-x-auto">
               {filteredQuotes.length === 0 ? (
                 <div className="py-12 text-center text-slate-400 text-xs">
-                  Không tìm thấy yêu cầu báo giá nào.
+                  Chưa có đơn hàng giỏ hàng hoặc yêu cầu báo giá nào.
                 </div>
               ) : (
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-100">
-                      <th className="py-3 px-4">Thời gian</th>
-                      <th className="py-3 px-4">Người liên hệ</th>
-                      <th className="py-3 px-4">Xưởng / Garage</th>
-                      <th className="py-3 px-4">Khu vực</th>
-                      <th className="py-3 px-4">Gói quan tâm</th>
-                      <th className="py-3 px-4">Sản lượng dự kiến</th>
-                      <th className="py-3 px-4">Số điện thoại</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700">
-                    {filteredQuotes.map((q) => (
-                      <tr key={q._id || q.id} className="hover:bg-slate-50/70 transition">
-                        <td className="py-3.5 px-4 text-[11px] text-slate-400 whitespace-nowrap">
-                          {new Date(q.createdAt).toLocaleString('vi-VN', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            day: '2-digit',
-                            month: '2-digit'
-                          })}
-                        </td>
-                        <td className="py-3.5 px-4 font-bold text-slate-900">{q.fullName}</td>
-                        <td className="py-3.5 px-4 font-semibold text-slate-800">{q.workshopName}</td>
-                        <td className="py-3.5 px-4">{q.city}</td>
-                        <td className="py-3.5 px-4 font-bold text-revox-red">{q.productCategory}</td>
-                        <td className="py-3.5 px-4 text-slate-500">{q.estimatedQuantity}</td>
-                        <td className="py-3.5 px-4">
-                          <a
-                            href={`tel:${q.phone}`}
-                            className="font-mono font-bold text-revox-red hover:underline"
-                          >
-                            {q.phone}
-                          </a>
-                        </td>
+                <>
+                  {/* Mobile Order Cards */}
+                  <div className="md:hidden divide-y divide-slate-100">
+                    {filteredQuotes.map((q) => {
+                      const qId = q._id || q.id;
+                      const currentStatus = q.status || 'pending';
+                      const orderInfo = parseOrderSummary(q);
+                      return (
+                        <div key={qId} className="p-4 space-y-2.5 bg-white">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-extrabold text-slate-900 truncate">
+                                {q.fullName || 'Khách đặt hàng'}
+                              </p>
+                              <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 flex-wrap">
+                                <a
+                                  href={`tel:${q.phone}`}
+                                  className="font-mono font-bold text-revox-red hover:underline"
+                                >
+                                  {q.phone}
+                                </a>
+                                {q.city && <span>• {q.city}</span>}
+                              </div>
+                            </div>
+                            <span className="text-[10.5px] text-slate-400 whitespace-nowrap shrink-0">
+                              {q.createdAt
+                                ? new Date(q.createdAt).toLocaleString('vi-VN', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    day: '2-digit',
+                                    month: '2-digit'
+                                  })
+                                : ''}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1">
+                            {orderInfo.items.length > 0 ? (
+                              orderInfo.items.map((item, idx) => (
+                                <p key={idx} className="text-xs font-bold text-slate-900 leading-snug">
+                                  {item.name}
+                                  {item.qty > 1 && (
+                                    <span className="font-mono text-slate-500 font-semibold ml-1.5">
+                                      × {item.qty}
+                                    </span>
+                                  )}
+                                </p>
+                              ))
+                            ) : (
+                              <p className="text-xs font-bold text-slate-900">
+                                {q.productCategory || 'Đơn hàng'}
+                              </p>
+                            )}
+                            <p className="text-xs font-mono font-extrabold text-revox-red">
+                              {orderInfo.priceText}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <select
+                              value={currentStatus}
+                              onChange={(e) => handleUpdateQuoteStatus(qId, e.target.value)}
+                              className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl border focus:outline-none cursor-pointer ${
+                                currentStatus === 'pending'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                  : currentStatus === 'quoted'
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                  : currentStatus === 'dealing'
+                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                  : currentStatus === 'closed'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-slate-100 text-slate-500 border-slate-200'
+                              }`}
+                            >
+                              <option value="pending">Chờ xác nhận</option>
+                              <option value="quoted">Đã xác nhận</option>
+                              <option value="dealing">Đang giao hàng</option>
+                              <option value="closed">Hoàn thành</option>
+                              <option value="cancelled">Đã hủy</option>
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteQuote(q)}
+                              className="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Order Table */}
+                  <table className="hidden md:table w-full text-left text-xs">
+                    <thead>
+                      <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-100">
+                        <th className="py-3 px-4">Thời gian</th>
+                        <th className="py-3 px-4">Khách hàng & SĐT</th>
+                        <th className="py-3 px-4">Khu vực</th>
+                        <th className="py-3 px-4">Chi tiết đơn hàng</th>
+                        <th className="py-3 px-4">Trạng thái</th>
+                        <th className="py-3 px-4 text-right">Thao tác</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-700">
+                      {filteredQuotes.map((q) => {
+                        const qId = q._id || q.id;
+                        const currentStatus = q.status || 'pending';
+                        const orderInfo = parseOrderSummary(q);
+                        return (
+                          <tr key={qId} className="hover:bg-slate-50/70 transition align-top">
+                            <td className="py-3.5 px-4 text-[11px] text-slate-400 whitespace-nowrap">
+                              {q.createdAt
+                                ? new Date(q.createdAt).toLocaleString('vi-VN', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric'
+                                  })
+                                : '—'}
+                            </td>
+                            <td className="py-3.5 px-4 min-w-[170px]">
+                              <p className="font-bold text-slate-900">{q.fullName || 'Khách đặt hàng'}</p>
+                              <a
+                                href={`tel:${q.phone}`}
+                                className="inline-block font-mono font-bold text-revox-red hover:underline mt-0.5"
+                              >
+                                {q.phone}
+                              </a>
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">
+                              {q.city || 'Toàn quốc'}
+                            </td>
+                            <td className="py-3.5 px-4 min-w-[240px] max-w-[380px]">
+                              <div className="space-y-1">
+                                {orderInfo.items.length > 0 ? (
+                                  orderInfo.items.map((item, idx) => (
+                                    <p key={idx} className="text-xs font-bold text-slate-900 leading-snug">
+                                      {item.name}
+                                      {item.qty > 1 && (
+                                        <span className="font-mono text-slate-500 font-semibold ml-1.5">
+                                          × {item.qty}
+                                        </span>
+                                      )}
+                                    </p>
+                                  ))
+                                ) : (
+                                  <p className="text-xs font-bold text-slate-900">
+                                    {q.productCategory || 'Đơn hàng'}
+                                  </p>
+                                )}
+                                <p className="text-xs font-mono font-extrabold text-revox-red">
+                                  {orderInfo.priceText}
+                                </p>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <select
+                                value={currentStatus}
+                                onChange={(e) => handleUpdateQuoteStatus(qId, e.target.value)}
+                                className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl border focus:outline-none cursor-pointer ${
+                                  currentStatus === 'pending'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : currentStatus === 'quoted'
+                                    ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                    : currentStatus === 'dealing'
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    : currentStatus === 'closed'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-slate-100 text-slate-500 border-slate-200'
+                                }`}
+                              >
+                                <option value="pending">Chờ xác nhận</option>
+                                <option value="quoted">Đã xác nhận</option>
+                                <option value="dealing">Đang giao hàng</option>
+                                <option value="closed">Hoàn thành</option>
+                                <option value="cancelled">Đã hủy</option>
+                              </select>
+                            </td>
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteQuote(q)}
+                                className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px] transition inline-flex items-center gap-1 cursor-pointer"
+                                title="Xóa đơn hàng"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Xóa</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </>
               )}
             </div>
           ) : (

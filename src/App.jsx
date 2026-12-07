@@ -13,11 +13,14 @@ import { KnowledgePage } from './pages/Knowledge/KnowledgePage';
 import { ArticleDetailPage } from './pages/Knowledge/ArticleDetailPage';
 import { PricingPage } from './pages/Pricing/PricingPage';
 import { ContactPage } from './pages/Contact/ContactPage';
+import { CartPage } from './pages/Cart/CartPage';
 import { AdminDashboardPage } from './pages/Admin/AdminDashboardPage';
+import { CartProvider } from './context/CartContext';
 
 export function App() {
   return (
-    <Routes>
+    <CartProvider>
+      <Routes>
       {/* 1. Primary Website Root with REVOX Premium Automotive Interior Painting Hero */}
       <Route path="/" element={<RootLayout />}>
         <Route index element={<HomePage />} />
@@ -31,6 +34,7 @@ export function App() {
         <Route path="kien-thuc/:id" element={<ArticleDetailPage />} />
         <Route path="bao-gia" element={<PricingPage />} />
         <Route path="lien-he" element={<ContactPage />} />
+        <Route path="gio-hang" element={<CartPage />} />
       </Route>
 
       {/* 2. Standalone Admin Portal (no storefront navbar/footer) */}
@@ -41,7 +45,8 @@ export function App() {
 
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </CartProvider>
   );
 }
 

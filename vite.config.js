@@ -9,7 +9,7 @@ export default defineConfig({
     open: false,
     proxy: {
       '/api': {
-        target: 'https://revoxbackend-production.up.railway.app',
+        target: 'https://revoxcartbackend-production.up.railway.app',
         changeOrigin: true,
         secure: true,
       },

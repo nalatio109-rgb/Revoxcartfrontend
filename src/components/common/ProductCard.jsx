@@ -1,10 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ShieldCheck, Droplets } from 'lucide-react';
+import { ShieldCheck, Droplets, ShoppingCart, Check } from 'lucide-react';
+import { useCart } from '../../context/CartContext';
+
+const formatVnd = (amount) =>
+  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 
 export const ProductCard = ({ product, onOpenQuote }) => {
+  const { addItem } = useCart();
+  const [justAdded, setJustAdded] = useState(false);
   const imageSrc = product.imageUrl || product.image || '/images/products/home/revox-vpl-4kg-800.webp';
   const description = product.description || product.summary || product.shortDesc || '';
+  const productPrice = Number(product.price) > 0 ? Number(product.price) : 0;
+
+  const handleAddToCart = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addItem(product, { quantity: 1, sourceEl: e.currentTarget });
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1200);
+  };
 
   return (
     <div className="group bg-white rounded-xl sm:rounded-2xl border border-revox-neutral-border overflow-hidden transition-all duration-300 hover:shadow-card-hover hover:-translate-y-1.5 flex flex-col h-full">
@@ -34,7 +49,7 @@ export const ProductCard = ({ product, onOpenQuote }) => {
         )}
 
         {/* Surface category pill */}
-        <div className="absolute bottom-2 left-2 right-2 sm:bottom-3 sm:left-3 sm:right-auto z-10">
+        <div className="absolute bottom-2 right-2 left-2 sm:bottom-3 sm:right-3 sm:left-auto z-10 flex justify-end">
           <span className="inline-block max-w-full truncate bg-revox-dark/85 backdrop-blur-md text-white text-[10px] sm:text-[11px] font-medium px-2 sm:px-2.5 py-0.5 rounded-md border border-white/10">
             {product.categoryName || 'Sản phẩm REVOX'}
           </span>
@@ -65,23 +80,44 @@ export const ProductCard = ({ product, onOpenQuote }) => {
           </span>
         </div>
 
-        {/* Action Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 mt-auto">
+        {/* Price & Add to Cart Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 mt-auto">
           <Link
             to={`/san-pham/${product.id}`}
-            className="flex items-center justify-start sm:justify-center gap-1 px-0 sm:px-3 py-1 sm:py-2 text-[12px] sm:text-xs font-semibold rounded-none sm:rounded-xl text-revox-red sm:text-revox-dark bg-transparent sm:bg-revox-light sm:hover:bg-revox-neutral-border/60 transition-colors whitespace-nowrap"
+            className="flex items-center justify-start min-w-0"
           >
-            <span className="sm:hidden">Xem chi tiết</span>
-            <span className="hidden sm:inline">Chi tiết</span>
-            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+            {productPrice > 0 ? (
+              <span className="font-mono font-extrabold text-[13px] sm:text-[15px] text-revox-red tracking-tight truncate">
+                {formatVnd(productPrice)}
+              </span>
+            ) : (
+              <span className="text-[12px] sm:text-[13px] font-bold text-revox-dark/75 hover:text-revox-red transition-colors truncate">
+                Liên hệ báo giá
+              </span>
+            )}
           </Link>
-          
-          <Link
-            to={`/lien-he?product=${encodeURIComponent(product.name || '')}`}
-            className="hidden sm:flex items-center justify-center gap-1 px-3 py-2 text-xs font-semibold rounded-xl text-white bg-revox-red hover:bg-revox-red-hover transition-colors shadow-sm whitespace-nowrap"
+
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className={`w-full sm:w-auto sm:min-w-[112px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11.5px] sm:text-xs font-semibold rounded-lg sm:rounded-xl transition-all shadow-sm whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
+              justAdded
+                ? 'bg-green-600 text-white'
+                : 'text-white bg-revox-red hover:bg-revox-red-hover'
+            }`}
           >
-            Báo giá
-          </Link>
+            {justAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span>Đã thêm</span>
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                <span>Thêm giỏ</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

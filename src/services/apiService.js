@@ -6,7 +6,7 @@ import { articlesData as SEED_ARTICLES } from '../data/articlesData';
  * Tự động đồng bộ và có cơ chế fallback sang localStorage khi server offline.
  */
 
-const DEFAULT_BACKEND_ORIGIN = 'https://revoxbackend-production.up.railway.app';
+const DEFAULT_BACKEND_ORIGIN = 'https://revoxcartbackend-production.up.railway.app';
 const rawApiUrl = (import.meta.env.VITE_API_URL || `${DEFAULT_BACKEND_ORIGIN}/api`).trim().replace(/\/+$/, '');
 const API_BASE = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
@@ -18,8 +18,46 @@ const STORAGE_KEYS = {
   CONTACTS: "revox_contact_messages",
   NEWSLETTER: "revox_newsletter_subs",
   PRODUCTS: "revox_dynamic_products",
+  PRODUCT_PRICES: "revox_product_prices_cache",
   REVIEWS: "revox_customer_reviews",
   ARTICLES: "revox_dynamic_articles"
+};
+
+const readPriceOverrides = () => {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PRODUCT_PRICES);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const savePriceOverride = (productId, price) => {
+  if (typeof window === 'undefined' || !productId) return;
+  try {
+    const map = readPriceOverrides();
+    map[productId] = Number(price) > 0 ? Math.round(Number(price)) : 0;
+    localStorage.setItem(STORAGE_KEYS.PRODUCT_PRICES, JSON.stringify(map));
+  } catch {
+    // ignore quota error
+  }
+};
+
+const mergeRemotePrice = (item, fallbackPrice = undefined) => {
+  const overrides = readPriceOverrides();
+  const key = item?.id || item?._id;
+  if (item && item.price !== undefined && item.price !== null) {
+    return item;
+  }
+  if (fallbackPrice !== undefined) {
+    return { ...item, price: fallbackPrice };
+  }
+  if (key && overrides[key] !== undefined) {
+    return { ...item, price: overrides[key] };
+  }
+  return item;
 };
 
 export const ARTICLE_CATEGORY_OPTIONS = [
@@ -219,8 +257,11 @@ const normalizeImagesList = (item) => {
 const normalizeCategoryOnItem = (item) => {
   const category = resolveCategoryId(item?.category);
   const images = normalizeImagesList(item);
+  const parsedPrice = Number(String(item?.price ?? 0).replace(/[^\d.]/g, ''));
+  const price = Number.isFinite(parsedPrice) && parsedPrice > 0 ? Math.round(parsedPrice) : 0;
   return {
     ...item,
+    price,
     category,
     categoryName: CATEGORY_NAME_MAP[category],
     images,
@@ -288,11 +329,16 @@ const normalizeProductPayload = (payload, existing = null, existingList = []) =>
     images = normalizeImagesList(existing);
   }
 
+  const rawPrice = payload.price !== undefined ? payload.price : existing?.price;
+  const parsedPrice = Number(String(rawPrice ?? 0).replace(/[^\d.]/g, ''));
+  const price = Number.isFinite(parsedPrice) && parsedPrice > 0 ? Math.round(parsedPrice) : 0;
+
   return {
     ...(existing || {}),
     id,
     code: code || id.toUpperCase(),
     name: name || 'Sản phẩm REVOX mới',
+    price,
     category,
     categoryName: CATEGORY_NAME_MAP[category] || 'Phục hồi da nội thất',
     surfaceType: (payload.surfaceType ?? existing?.surfaceType ?? 'Nội thất ô tô').trim(),
@@ -443,21 +489,69 @@ export const apiService = {
   },
 
   /**
-   * Lấy danh sách báo giá (dành cho Admin)
+   * Lấy danh sách báo giá / đơn hàng giỏ hàng (dành cho Admin)
    */
   async getQuotes(status = '') {
     try {
       const url = status ? `${API_BASE}/quotes?status=${status}` : `${API_BASE}/quotes`;
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
-        return json.data || [];
+        const list = Array.isArray(json.data) ? json.data : [];
+        try {
+          localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(list));
+        } catch {
+          // ignore
+        }
+        return list;
       }
     } catch (err) {
       console.warn('[REVOX API] Fallback getQuotes');
     }
     const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUOTES) || "[]");
     return status ? local.filter(i => i.status === status) : local;
+  },
+
+  /**
+   * Cập nhật trạng thái đơn hàng / báo giá (Admin)
+   */
+  async updateQuoteStatus(id, status) {
+    try {
+      const res = await fetch(`${API_BASE}/quotes/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return { success: true, data: json.data };
+      }
+    } catch (err) {
+      console.warn('[REVOX API] Fallback updateQuoteStatus:', err.message);
+    }
+    const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUOTES) || "[]");
+    const updated = existing.map((q) => ((q.id === id || q._id === id) ? { ...q, status } : q));
+    localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(updated));
+    return { success: true };
+  },
+
+  /**
+   * Xóa đơn hàng / báo giá (Admin)
+   */
+  async deleteQuote(id) {
+    try {
+      const res = await fetch(`${API_BASE}/quotes/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      if (res.ok) return { success: true };
+    } catch (err) {
+      console.warn('[REVOX API] Fallback deleteQuote:', err.message);
+    }
+    const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUOTES) || "[]");
+    const filtered = existing.filter((q) => q.id !== id && q._id !== id);
+    localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(filtered));
+    return { success: true };
   },
 
   /**
@@ -634,7 +728,7 @@ export const apiService = {
         const json = await res.json();
         const remoteList = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : null);
         if (remoteList !== null) {
-          const normalizedList = remoteList.map(normalizeCategoryOnItem);
+          const normalizedList = remoteList.map((item) => normalizeCategoryOnItem(mergeRemotePrice(item)));
           try {
             localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(normalizedList));
           } catch {
@@ -661,7 +755,9 @@ export const apiService = {
       });
       if (res.ok) {
         const json = await res.json();
-        const created = json.data || newProduct;
+        const rawCreated = json.data || newProduct;
+        const created = normalizeCategoryOnItem(mergeRemotePrice(rawCreated, newProduct.price));
+        savePriceOverride(created.id, created.price);
         const nextList = [created, ...current.filter((p) => p.id !== created.id)];
         writeLocalProducts(nextList);
         return { success: true, source: 'api', data: created };
@@ -670,6 +766,7 @@ export const apiService = {
       console.warn('[REVOX API] Fallback createProduct to localStorage:', err.message);
     }
 
+    savePriceOverride(newProduct.id, newProduct.price);
     const nextList = [newProduct, ...current];
     writeLocalProducts(nextList);
     return { success: true, source: 'local', data: newProduct };
@@ -688,7 +785,9 @@ export const apiService = {
       });
       if (res.ok) {
         const json = await res.json();
-        const saved = json.data || updatedProduct;
+        const rawSaved = json.data || updatedProduct;
+        const saved = normalizeCategoryOnItem(mergeRemotePrice(rawSaved, updatedProduct.price));
+        savePriceOverride(saved.id || id, saved.price);
         const nextList = current.map((p) => (p.id === id || p._id === id) ? saved : p);
         writeLocalProducts(nextList);
         return { success: true, source: 'api', data: saved };
@@ -697,6 +796,7 @@ export const apiService = {
       console.warn('[REVOX API] Fallback updateProduct to localStorage:', err.message);
     }
 
+    savePriceOverride(updatedProduct.id || id, updatedProduct.price);
     const nextList = current.map((p) => (p.id === id || p._id === id) ? updatedProduct : p);
     writeLocalProducts(nextList);
     return { success: true, source: 'local', data: updatedProduct };
