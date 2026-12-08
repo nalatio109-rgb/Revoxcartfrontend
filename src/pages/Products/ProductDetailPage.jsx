@@ -144,7 +144,7 @@ export const ProductDetailPage = () => {
                   {product.categoryName}
                 </span>
 
-                <h1 className="font-heading-now text-[20px] sm:text-3xl font-extrabold text-revox-dark leading-snug">
+                <h1 className="font-heading-now-medium text-[20px] sm:text-3xl font-medium text-revox-dark leading-snug">
                   {(product.name || '').normalize('NFC')}
                 </h1>
 
@@ -267,7 +267,7 @@ export const ProductDetailPage = () => {
                     {product.categoryName}
                   </span>
 
-                  <h1 className="font-heading-now text-[20px] sm:text-3xl font-extrabold text-revox-dark leading-snug">
+                  <h1 className="font-heading-now-medium text-[20px] sm:text-3xl font-medium text-revox-dark leading-snug">
                     {(product.name || '').normalize('NFC')}
                   </h1>
 

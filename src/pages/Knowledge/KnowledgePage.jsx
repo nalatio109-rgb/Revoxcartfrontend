@@ -1,24 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Breadcrumb } from '../../components/common/Breadcrumb';
 import { useArticles } from '../../hooks/useArticles';
-import { apiService } from '../../services/apiService';
 import { Reveal, StaggerContainer } from '../../components/common/Reveal';
-import { Calendar, ArrowRight, BookOpen, Pencil } from 'lucide-react';
+import { Calendar, ArrowRight, BookOpen } from 'lucide-react';
 
 export const KnowledgePage = () => {
   const { articles } = useArticles();
-  const [isAdmin, setIsAdmin] = useState(() => Boolean(apiService.getCurrentUser()));
-
-  useEffect(() => {
-    const syncAuth = () => setIsAdmin(Boolean(apiService.getCurrentUser()));
-    window.addEventListener('revox:auth-changed', syncAuth);
-    window.addEventListener('storage', syncAuth);
-    return () => {
-      window.removeEventListener('revox:auth-changed', syncAuth);
-      window.removeEventListener('storage', syncAuth);
-    };
-  }, []);
 
   return (
     <div className="animate-fade-in pb-20">
@@ -126,15 +114,6 @@ export const KnowledgePage = () => {
                         <span>Xem bài viết</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
-                      {isAdmin && (
-                        <Link
-                          to={`/admin?tab=articles&edit=${encodeURIComponent(article.id)}`}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-revox-red transition"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          <span>Sửa</span>
-                        </Link>
-                      )}
                     </div>
                   </div>
                 </article>
@@ -188,16 +167,6 @@ export const KnowledgePage = () => {
 
                   <div className="px-6 pb-6 pt-2 sm:pt-3 border-t border-revox-neutral-border/60 flex items-center justify-between text-xs sm:text-[13.5px]">
                     <div className="flex items-center gap-3 ml-auto">
-                      {isAdmin && (
-                        <Link
-                          to={`/admin?tab=articles&edit=${encodeURIComponent(article.id)}`}
-                          className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-slate-500 hover:text-revox-red transition"
-                          title="Chỉnh sửa bài viết này trong Admin"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          <span>Sửa</span>
-                        </Link>
-                      )}
                       <Link
                         to={`/kien-thuc/${article.id}`}
                         className="font-bold text-revox-red hover:underline flex items-center gap-1"

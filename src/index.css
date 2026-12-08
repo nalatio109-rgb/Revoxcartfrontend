@@ -10,6 +10,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Heading Now 75';
+  src: url('/font/HeadingNow-75Medium.otf') format('opentype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -55,6 +63,12 @@
     font-family: 'Heading Now 76', 'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif;
     font-style: italic;
     letter-spacing: -0.025em;
+  }
+
+  .font-heading-now-medium {
+    font-family: 'Heading Now 75', 'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif;
+    font-style: normal;
+    letter-spacing: -0.015em;
   }
   /* Tech automotive background grids & lines */
   .bg-tech-grid {
